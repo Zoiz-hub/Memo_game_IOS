@@ -27,93 +27,102 @@ struct MemoGame<CardContent> where CardContent: Equatable {
         cards.shuffle()
     }
 
-    // Находим одну открытую и ещё не найденную карту
-    var indexOfTheOneAndOnlyFaceUpCard: Int? {
-        get {
-            cards.indices.filter {
-                cards[$0].isFaceUp && !cards[$0].isMatched
-            }.only
-        }
-
-        set {
-            cards.indices.forEach { index in
-                if !cards[index].isMatched {
-                    cards[index].isFaceUp = (newValue == index)
-                }
-            }
-        }
-    }
-
     mutating func choose(_ card: Card) -> ChoiceResult {
 
         guard let chosenIndex = cards.firstIndex(
             where: { $0.id == card.id }
-        ),
-        !cards[chosenIndex].isFaceUp,
-        !cards[chosenIndex].isMatched else {
+        ) else {
             return .ignored
         }
 
-        var result: ChoiceResult = .firstCard
+        guard !cards[chosenIndex].isMatched,
+              !cards[chosenIndex].isFaceUp else {
+            return .ignored
+        }
 
-        if let faceUpIndex = indexOfTheOneAndOnlyFaceUpCard {
+        // Получаем все открытые, но ещё не найденные карты
+        let faceUpCards = cards.indices.filter {
+            cards[$0].isFaceUp && !cards[$0].isMatched
+        }
 
-            let firstWasSeen = cards[faceUpIndex].hasBeenSeen
+        // Если открыта ровно одна карта — сравниваем её с новой
+        if faceUpCards.count == 1 {
+
+            let firstIndex = faceUpCards[0]
+
+            let firstWasSeen = cards[firstIndex].hasBeenSeen
             let secondWasSeen = cards[chosenIndex].hasBeenSeen
 
-            if cards[chosenIndex].content == cards[faceUpIndex].content {
+            if cards[firstIndex].content == cards[chosenIndex].content {
 
-                // Найдена пара
+                // Совпадение
+                cards[firstIndex].isMatched = true
                 cards[chosenIndex].isMatched = true
-                cards[faceUpIndex].isMatched = true
 
-                result = .match
+                cards[firstIndex].hasBeenSeen = true
+                cards[chosenIndex].hasBeenSeen = true
+
+                cards[chosenIndex].isFaceUp = true
+
+                return .match
 
             } else {
 
-                // Штраф за несовпадение с ранее увиденной картой
+                // Несовпадение
+                cards[firstIndex].hasBeenSeen = true
+                cards[chosenIndex].hasBeenSeen = true
+
+                cards[chosenIndex].isFaceUp = true
+
                 if firstWasSeen || secondWasSeen {
-                    result = .repeatMismatch
+                    return .repeatMismatch
                 } else {
-                    result = .mismatch
+                    return .mismatch
                 }
             }
 
-            cards[faceUpIndex].hasBeenSeen = true
-            cards[chosenIndex].hasBeenSeen = true
-
-            cards[chosenIndex].isFaceUp = true
-
         } else {
 
-            // Открываем первую карту
-            indexOfTheOneAndOnlyFaceUpCard = chosenIndex
-        }
+            // Если открыто две карты после несовпадения,
+            // закрываем их перед следующим ходом.
+            // Найденные пары при этом остаются открытыми.
 
-        return result
+            for index in cards.indices {
+                if !cards[index].isMatched {
+                    cards[index].isFaceUp = false
+                }
+            }
+
+            // Открываем новую выбранную карту
+            cards[chosenIndex].isFaceUp = true
+
+            return .firstCard
+        }
     }
 
     // Перемешивание карт
     mutating func shuffle() {
         cards.shuffle()
 
-        cards.indices.forEach {
-            cards[$0].isFaceUp = false
+        for index in cards.indices {
+            if !cards[index].isMatched {
+                cards[index].isFaceUp = false
+            }
         }
     }
 
     // Показать все карты
     mutating func revealAll() {
-        cards.indices.forEach {
-            cards[$0].isFaceUp = true
+        for index in cards.indices {
+            cards[index].isFaceUp = true
         }
     }
 
     // Закрыть ненайденные карты
     mutating func hideUnmatched() {
-        cards.indices.forEach {
-            if !cards[$0].isMatched {
-                cards[$0].isFaceUp = false
+        for index in cards.indices {
+            if !cards[index].isMatched {
+                cards[index].isFaceUp = false
             }
         }
     }
@@ -134,11 +143,5 @@ struct MemoGame<CardContent> where CardContent: Equatable {
         case match
         case mismatch
         case repeatMismatch
-    }
-}
-
-extension Array {
-    var only: Element? {
-        count == 1 ? first : nil
     }
 }
