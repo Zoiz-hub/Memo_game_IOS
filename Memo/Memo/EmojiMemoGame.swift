@@ -2,6 +2,7 @@
 import SwiftUI
 
 struct GameTheme: Identifiable, Equatable {
+
     let id: String
     let name: String
     let background: Color
@@ -11,6 +12,7 @@ struct GameTheme: Identifiable, Equatable {
     let pieFraction: CGFloat
 
     static let all: [GameTheme] = [
+
         GameTheme(
             id: "fruit",
             name: "Фрукты",
@@ -20,6 +22,7 @@ struct GameTheme: Identifiable, Equatable {
             accent: Color(red: 0.82, green: 0.25, blue: 0.16),
             pieFraction: 0.28
         ),
+
         GameTheme(
             id: "animals",
             name: "Животные",
@@ -29,6 +32,7 @@ struct GameTheme: Identifiable, Equatable {
             accent: Color(red: 0.12, green: 0.39, blue: 0.25),
             pieFraction: 0.48
         ),
+
         GameTheme(
             id: "space",
             name: "Космос",
@@ -46,17 +50,23 @@ final class EmojiMemoGame: ObservableObject {
 
     private let fruit = [
         "🍏", "🍎", "🍐", "🍊", "🍋", "🍉",
-        "🍇", "🍓", "🍒", "🍑", "🥝", "🍍"
+        "🍇", "🍓", "🍒", "🍑", "🥝", "🍍",
+        "🥥", "🥑", "🍆", "🥕", "🌽", "🥔",
+        "🍅", "🫐", "🥭", "🍈", "🍌", "🫒"
     ]
 
     private let animals = [
         "🐶", "🐱", "🐭", "🐹", "🐰", "🦊",
-        "🐻", "🐼", "🐨", "🐯", "🦁", "🐸"
+        "🐻", "🐼", "🐨", "🐯", "🦁", "🐸",
+        "🐵", "🐔", "🐧", "🐦", "🦆", "🦉",
+        "🐺", "🐗", "🐴", "🦄", "🐝", "🦋"
     ]
 
     private let space = [
         "🚀", "🪐", "🌍", "🌙", "⭐️", "☄️",
-        "👽", "🛸", "🌌", "🛰️", "🌞", "🌠"
+        "👽", "🛸", "🌌", "🛰️", "🌞", "🌠",
+        "🌎", "🌏", "🌑", "🌒", "🌓", "🌔",
+        "🌕", "🌖", "🌗", "🌘", "✨", "💫"
     ]
 
     @Published private var model: MemoGame<String>
@@ -71,6 +81,7 @@ final class EmojiMemoGame: ObservableObject {
     private var hintToken = UUID()
 
     init() {
+
         let randomPairs = Int.random(in: 2...5)
 
         pairCount = randomPairs
@@ -81,7 +92,7 @@ final class EmojiMemoGame: ObservableObject {
         }
     }
 
-    var cards: [MemoGame<String>.Card] {
+    var cards: [MemoGame<String>.Card> {
         model.cards
     }
 
@@ -90,19 +101,25 @@ final class EmojiMemoGame: ObservableObject {
     }
 
     private func emojis(for theme: GameTheme) -> [String] {
+
         switch theme.id {
         case "animals":
             return animals
+
         case "space":
             return space
+
         default:
             return fruit
         }
     }
 
-    func startNewGame(theme: GameTheme? = nil, pairs: Int? = nil) {
+    func startNewGame(
+        theme: GameTheme? = nil,
+        pairs: Int? = nil
+    ) {
 
-        // Отменяем действие предыдущей подсказки
+        // Отменяем предыдущую подсказку.
         hintToken = UUID()
 
         if let theme {
@@ -121,22 +138,24 @@ final class EmojiMemoGame: ObservableObject {
         let contents = emojis(for: self.theme)
 
         model = MemoGame(numberOfPairsOfCards: pairCount) { index in
-            contents[index % contents.count]
+            contents[index]
         }
     }
 
     func choose(_ card: MemoGame<String>.Card) {
 
-        guard !isShowingHint && !isGameOver else {
+        guard !isShowingHint,
+              !isGameOver else {
             return
         }
 
-        // Изменяем копию модели и присваиваем её обратно.
         var updatedModel = model
         let result = updatedModel.choose(card)
+
         model = updatedModel
 
         switch result {
+
         case .match:
             score += 2
 
@@ -160,8 +179,8 @@ final class EmojiMemoGame: ObservableObject {
 
         var updatedModel = model
         updatedModel.shuffle()
-        model = updatedModel
 
+        model = updatedModel
         isGameOver = false
     }
 
@@ -177,12 +196,12 @@ final class EmojiMemoGame: ObservableObject {
         score -= 5
         isShowingHint = true
 
-        // Создаём уникальный идентификатор подсказки
         let currentToken = UUID()
         hintToken = currentToken
 
         var updatedModel = model
         updatedModel.revealAll()
+
         model = updatedModel
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
@@ -194,8 +213,8 @@ final class EmojiMemoGame: ObservableObject {
 
             var updatedModel = self.model
             updatedModel.hideUnmatched()
-            self.model = updatedModel
 
+            self.model = updatedModel
             self.isShowingHint = false
         }
     }
