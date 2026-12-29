@@ -16,14 +16,11 @@ struct EmojiMemoGameView: View {
     }
 
     var body: some View {
-
         ZStack {
-
             viewModel.theme.background
                 .ignoresSafeArea()
 
             switch screen {
-
             case .themes:
                 themeSelection
 
@@ -37,10 +34,10 @@ struct EmojiMemoGameView: View {
         .preferredColorScheme(.light)
     }
 
+    // MARK: - Экран выбора темы
+
     private var themeSelection: some View {
-
         ScrollView {
-
             VStack(spacing: 20) {
 
                 Text("Emoji Memo")
@@ -53,19 +50,13 @@ struct EmojiMemoGameView: View {
                     columns: [GridItem(.adaptive(minimum: 145))],
                     spacing: 12
                 ) {
-
                     ForEach(GameTheme.all) { theme in
-
                         Button {
-
                             selectedTheme = theme
-
                         } label: {
-
                             VStack(spacing: 10) {
 
                                 ZStack {
-
                                     RoundedRectangle(cornerRadius: 18)
                                         .fill(theme.cardBack)
                                         .frame(height: 95)
@@ -83,7 +74,6 @@ struct EmojiMemoGameView: View {
                                     .font(.headline)
 
                                 if selectedTheme.id == theme.id {
-
                                     Label(
                                         "Выбрана",
                                         systemImage: "checkmark.circle.fill"
@@ -111,7 +101,6 @@ struct EmojiMemoGameView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-
                     Text("Сложность")
                         .font(.headline)
 
@@ -119,7 +108,6 @@ struct EmojiMemoGameView: View {
                         "Количество пар",
                         selection: $selectedPairs
                     ) {
-
                         Text("8 пар").tag(8)
                         Text("12 пар").tag(12)
                         Text("24 пары").tag(24)
@@ -130,7 +118,6 @@ struct EmojiMemoGameView: View {
                 HStack(spacing: 12) {
 
                     Button {
-
                         selectedTheme = GameTheme.all.randomElement()!
 
                         viewModel.startNewGame(
@@ -141,7 +128,6 @@ struct EmojiMemoGameView: View {
                         screen = .game
 
                     } label: {
-
                         Label(
                             "Случайная тема",
                             systemImage: "shuffle"
@@ -151,7 +137,6 @@ struct EmojiMemoGameView: View {
                     .buttonStyle(.bordered)
 
                     Button {
-
                         viewModel.startNewGame(
                             theme: selectedTheme,
                             pairs: selectedPairs
@@ -160,7 +145,6 @@ struct EmojiMemoGameView: View {
                         screen = .game
 
                     } label: {
-
                         Text("Начать игру")
                             .frame(maxWidth: .infinity)
                     }
@@ -168,7 +152,6 @@ struct EmojiMemoGameView: View {
                 }
 
                 Button {
-
                     viewModel.startNewGame(
                         theme: selectedTheme,
                         pairs: Int.random(in: 2...5)
@@ -177,7 +160,6 @@ struct EmojiMemoGameView: View {
                     screen = .game
 
                 } label: {
-
                     Label(
                         "Быстрая игра: случайно 2–5 пар",
                         systemImage: "dice"
@@ -196,18 +178,17 @@ struct EmojiMemoGameView: View {
         }
     }
 
-    private var gameScreen: some View {
+    // MARK: - Игровой экран
 
+    private var gameScreen: some View {
         GeometryReader { geometry in
 
             VStack(spacing: 8) {
 
                 HStack(alignment: .center) {
-
                     Button {
                         screen = .themes
                     } label: {
-
                         Label(
                             "Темы",
                             systemImage: "chevron.left"
@@ -217,7 +198,6 @@ struct EmojiMemoGameView: View {
                     Spacer()
 
                     VStack(alignment: .trailing, spacing: 2) {
-
                         Text(viewModel.theme.name)
                             .font(.headline)
 
@@ -227,7 +207,6 @@ struct EmojiMemoGameView: View {
                 }
 
                 HStack {
-
                     Label(
                         "\(viewModel.matchedPairs)/\(viewModel.pairCount) пар",
                         systemImage: "checkmark.circle"
@@ -240,12 +219,10 @@ struct EmojiMemoGameView: View {
                 .font(.caption)
 
                 ScrollView {
-
                     LazyVGrid(
                         columns: gridColumns(for: geometry.size),
                         spacing: 7
                     ) {
-
                         ForEach(viewModel.cards) { card in
 
                             CardView(
@@ -255,15 +232,7 @@ struct EmojiMemoGameView: View {
                             .aspectRatio(0.72, contentMode: .fit)
                             .contentShape(Rectangle())
                             .onTapGesture {
-
-                                guard !viewModel.isShowingHint,
-                                      !viewModel.isGameOver,
-                                      !card.isMatched,
-                                      !card.isFaceUp else {
-                                    return
-                                }
-
-                                viewModel.choose(card)
+                                handleCardTap(card)
                             }
                         }
                     }
@@ -271,7 +240,6 @@ struct EmojiMemoGameView: View {
                 }
 
                 if viewModel.isGameOver {
-
                     Text("🎉 Отлично! Все пары найдены.")
                         .font(.headline)
                 }
@@ -279,11 +247,8 @@ struct EmojiMemoGameView: View {
                 HStack(spacing: 8) {
 
                     Button {
-
                         viewModel.startNewGame()
-
                     } label: {
-
                         Label(
                             "Новая игра",
                             systemImage: "arrow.clockwise"
@@ -292,11 +257,8 @@ struct EmojiMemoGameView: View {
                     .buttonStyle(.borderedProminent)
 
                     Button {
-
                         viewModel.shuffle()
-
                     } label: {
-
                         Label(
                             "Перемешать",
                             systemImage: "shuffle"
@@ -305,11 +267,8 @@ struct EmojiMemoGameView: View {
                     .buttonStyle(.bordered)
 
                     Button {
-
                         viewModel.useHint()
-
                     } label: {
-
                         Label(
                             "Подсказка",
                             systemImage: "lightbulb"
@@ -335,6 +294,31 @@ struct EmojiMemoGameView: View {
         }
     }
 
+    // MARK: - Обработка нажатия карточки
+
+    private func handleCardTap(_ card: MemoGame<String>.Card) {
+
+        guard !viewModel.isShowingHint else {
+            return
+        }
+
+        guard !viewModel.isGameOver else {
+            return
+        }
+
+        guard !card.isMatched else {
+            return
+        }
+
+        guard !card.isFaceUp else {
+            return
+        }
+
+        viewModel.choose(card)
+    }
+
+    // MARK: - Расположение карточек
+
     private func gridColumns(for size: CGSize) -> [GridItem] {
 
         let count = viewModel.cards.count
@@ -342,14 +326,11 @@ struct EmojiMemoGameView: View {
         let columns: Int
 
         if size.width > size.height {
-
             columns = min(
                 count,
                 count <= 10 ? 5 : count <= 24 ? 8 : 12
             )
-
         } else {
-
             columns = count <= 10 ? 3 : count <= 24 ? 4 : 6
         }
 
@@ -359,18 +340,15 @@ struct EmojiMemoGameView: View {
         )
     }
 
+    // MARK: - Экран правил
+
     private var rulesScreen: some View {
-
         ScrollView {
-
             VStack(alignment: .leading, spacing: 16) {
 
                 HStack {
-
                     Button("Назад") {
-
-                        screen = viewModel.cards.isEmpty
-                        ? .themes : .game
+                        screen = .game
                     }
 
                     Spacer()
@@ -401,7 +379,7 @@ struct EmojiMemoGameView: View {
 
                 Text(
                     "В каждой игре доступна одна подсказка. " +
-                    "Она открывает все карты на одну секунду и " +
+                    "Она открывает все карты на одну секунду, " +
                     "затем закрывает ненайденные пары. " +
                     "Использование подсказки снимает 5 очков."
                 )
@@ -431,13 +409,14 @@ struct EmojiMemoGameView: View {
     }
 }
 
+// MARK: - Отображение карточки
+
 private struct CardView: View {
 
     let card: MemoGame<String>.Card
     let theme: GameTheme
 
     var body: some View {
-
         ZStack {
 
             RoundedRectangle(cornerRadius: 12)
@@ -457,7 +436,6 @@ private struct CardView: View {
             } else {
 
                 VStack(spacing: 2) {
-
                     Text(theme.cardBackEmoji)
                         .font(.system(size: 28))
 
@@ -482,6 +460,8 @@ private struct CardView: View {
         .opacity(card.isMatched ? 0.55 : 1)
     }
 }
+
+// MARK: - Фрагмент круговой диаграммы
 
 private struct PieFragment: Shape {
 
