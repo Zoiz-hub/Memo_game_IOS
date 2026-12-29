@@ -5,23 +5,22 @@ struct MemoGame<CardContent> where CardContent: Equatable {
 
     private(set) var cards: [Card]
 
-    init(numberOfPairsOfCards: Int,
-         cardContentFactory: (Int) -> CardContent) {
-
+    init(
+        numberOfPairsOfCards: Int,
+        cardContentFactory: (Int) -> CardContent
+    ) {
         cards = []
 
         for pairIndex in 0..<max(2, numberOfPairsOfCards) {
             let content = cardContentFactory(pairIndex)
 
-            cards.append(Card(
-                content: content,
-                id: "\(pairIndex)-a"
-            ))
+            cards.append(
+                Card(content: content, id: "\(pairIndex)-a")
+            )
 
-            cards.append(Card(
-                content: content,
-                id: "\(pairIndex)-b"
-            ))
+            cards.append(
+                Card(content: content, id: "\(pairIndex)-b")
+            )
         }
 
         cards.shuffle()
@@ -40,12 +39,10 @@ struct MemoGame<CardContent> where CardContent: Equatable {
             return .ignored
         }
 
-        // Получаем все открытые, но ещё не найденные карты
         let faceUpCards = cards.indices.filter {
             cards[$0].isFaceUp && !cards[$0].isMatched
         }
 
-        // Если открыта ровно одна карта — сравниваем её с новой
         if faceUpCards.count == 1 {
 
             let firstIndex = faceUpCards[0]
@@ -53,26 +50,19 @@ struct MemoGame<CardContent> where CardContent: Equatable {
             let firstWasSeen = cards[firstIndex].hasBeenSeen
             let secondWasSeen = cards[chosenIndex].hasBeenSeen
 
+            cards[firstIndex].hasBeenSeen = true
+            cards[chosenIndex].hasBeenSeen = true
+
+            cards[chosenIndex].isFaceUp = true
+
             if cards[firstIndex].content == cards[chosenIndex].content {
 
-                // Совпадение
                 cards[firstIndex].isMatched = true
                 cards[chosenIndex].isMatched = true
-
-                cards[firstIndex].hasBeenSeen = true
-                cards[chosenIndex].hasBeenSeen = true
-
-                cards[chosenIndex].isFaceUp = true
 
                 return .match
 
             } else {
-
-                // Несовпадение
-                cards[firstIndex].hasBeenSeen = true
-                cards[chosenIndex].hasBeenSeen = true
-
-                cards[chosenIndex].isFaceUp = true
 
                 if firstWasSeen || secondWasSeen {
                     return .repeatMismatch
@@ -83,9 +73,8 @@ struct MemoGame<CardContent> where CardContent: Equatable {
 
         } else {
 
-            // Если открыто две карты после несовпадения,
-            // закрываем их перед следующим ходом.
-            // Найденные пары при этом остаются открытыми.
+            // Закрываем предыдущие несовпавшие карты.
+            // Найденные пары остаются открытыми.
 
             for index in cards.indices {
                 if !cards[index].isMatched {
@@ -93,14 +82,13 @@ struct MemoGame<CardContent> where CardContent: Equatable {
                 }
             }
 
-            // Открываем новую выбранную карту
+            // Открываем новую карту.
             cards[chosenIndex].isFaceUp = true
 
             return .firstCard
         }
     }
 
-    // Перемешивание карт
     mutating func shuffle() {
         cards.shuffle()
 
@@ -111,14 +99,12 @@ struct MemoGame<CardContent> where CardContent: Equatable {
         }
     }
 
-    // Показать все карты
     mutating func revealAll() {
         for index in cards.indices {
             cards[index].isFaceUp = true
         }
     }
 
-    // Закрыть ненайденные карты
     mutating func hideUnmatched() {
         for index in cards.indices {
             if !cards[index].isMatched {
