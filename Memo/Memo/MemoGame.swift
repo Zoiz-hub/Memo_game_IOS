@@ -5,21 +5,32 @@ struct MemoGame<CardContent> where CardContent: Equatable {
 
     private(set) var cards: [Card]
 
+    // Индекс первой открытой, ещё не найденной карты.
+    private var firstFaceUpCardIndex: Int? = nil
+
     init(
         numberOfPairsOfCards: Int,
         cardContentFactory: (Int) -> CardContent
     ) {
+
         cards = []
 
         for pairIndex in 0..<max(2, numberOfPairsOfCards) {
+
             let content = cardContentFactory(pairIndex)
 
             cards.append(
-                Card(content: content, id: "\(pairIndex)-a")
+                Card(
+                    content: content,
+                    id: "\(pairIndex)-a"
+                )
             )
 
             cards.append(
-                Card(content: content, id: "\(pairIndex)-b")
+                Card(
+                    content: content,
+                    id: "\(pairIndex)-b"
+                )
             )
         }
 
@@ -34,35 +45,38 @@ struct MemoGame<CardContent> where CardContent: Equatable {
             return .ignored
         }
 
-        guard !cards[chosenIndex].isMatched,
-              !cards[chosenIndex].isFaceUp else {
+        // Нельзя выбирать уже открытую или найденную карту.
+        guard !cards[chosenIndex].isFaceUp,
+              !cards[chosenIndex].isMatched else {
             return .ignored
         }
 
-        let faceUpCards = cards.indices.filter {
-            cards[$0].isFaceUp && !cards[$0].isMatched
-        }
-
-        if faceUpCards.count == 1 {
-
-            let firstIndex = faceUpCards[0]
+        // Если первая карта уже открыта, сравниваем её со второй.
+        if let firstIndex = firstFaceUpCardIndex {
 
             let firstWasSeen = cards[firstIndex].hasBeenSeen
             let secondWasSeen = cards[chosenIndex].hasBeenSeen
 
+            // Открываем вторую карту.
+            cards[chosenIndex].isFaceUp = true
+
+            // Запоминаем, что обе карты уже показывались.
             cards[firstIndex].hasBeenSeen = true
             cards[chosenIndex].hasBeenSeen = true
 
-            cards[chosenIndex].isFaceUp = true
-
+            // Проверяем совпадение.
             if cards[firstIndex].content == cards[chosenIndex].content {
 
                 cards[firstIndex].isMatched = true
                 cards[chosenIndex].isMatched = true
 
+                firstFaceUpCardIndex = nil
+
                 return .match
 
             } else {
+
+                firstFaceUpCardIndex = nil
 
                 if firstWasSeen || secondWasSeen {
                     return .repeatMismatch
@@ -73,44 +87,62 @@ struct MemoGame<CardContent> where CardContent: Equatable {
 
         } else {
 
-            // Закрываем предыдущие несовпавшие карты.
-            // Найденные пары остаются открытыми.
-
+            // Первой карты нет:
+            // закрываем предыдущие несовпавшие карты.
             for index in cards.indices {
+
                 if !cards[index].isMatched {
                     cards[index].isFaceUp = false
                 }
             }
 
-            // Открываем новую карту.
+            // Открываем выбранную карту.
             cards[chosenIndex].isFaceUp = true
+            cards[chosenIndex].hasBeenSeen = true
+
+            // Запоминаем её индекс.
+            firstFaceUpCardIndex = chosenIndex
 
             return .firstCard
         }
     }
 
+    // Перемешивание карт.
     mutating func shuffle() {
+
         cards.shuffle()
 
         for index in cards.indices {
+
             if !cards[index].isMatched {
                 cards[index].isFaceUp = false
             }
         }
+
+        firstFaceUpCardIndex = nil
     }
 
+    // Показать все карты.
     mutating func revealAll() {
+
         for index in cards.indices {
             cards[index].isFaceUp = true
         }
+
+        firstFaceUpCardIndex = nil
     }
 
+    // Закрыть ненайденные карты.
     mutating func hideUnmatched() {
+
         for index in cards.indices {
+
             if !cards[index].isMatched {
                 cards[index].isFaceUp = false
             }
         }
+
+        firstFaceUpCardIndex = nil
     }
 
     struct Card: Equatable, Identifiable {
