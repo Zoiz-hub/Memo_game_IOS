@@ -92,7 +92,7 @@ final class EmojiMemoGame: ObservableObject {
         }
     }
 
-    var cards: [MemoGame<String>.Card> {
+    var cards: [MemoGame<String>.Card] {
         model.cards
     }
 
@@ -103,6 +103,7 @@ final class EmojiMemoGame: ObservableObject {
     private func emojis(for theme: GameTheme) -> [String] {
 
         switch theme.id {
+
         case "animals":
             return animals
 
@@ -119,7 +120,6 @@ final class EmojiMemoGame: ObservableObject {
         pairs: Int? = nil
     ) {
 
-        // Отменяем предыдущую подсказку.
         hintToken = UUID()
 
         if let theme {
@@ -150,6 +150,7 @@ final class EmojiMemoGame: ObservableObject {
         }
 
         var updatedModel = model
+
         let result = updatedModel.choose(card)
 
         model = updatedModel
@@ -181,6 +182,7 @@ final class EmojiMemoGame: ObservableObject {
         updatedModel.shuffle()
 
         model = updatedModel
+
         isGameOver = false
     }
 
